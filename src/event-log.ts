@@ -18,7 +18,7 @@ export interface EventLogEntry {
 export class EventLog {
   private entries: EventLogEntry[] = [];
 
-  constructor(private readonly maxEntries: number = 500) {}
+  constructor(private readonly maxEntries: number = 2000) {}
 
   record(entry: Omit<EventLogEntry, 'id'>): EventLogEntry {
     const fullEntry: EventLogEntry = {

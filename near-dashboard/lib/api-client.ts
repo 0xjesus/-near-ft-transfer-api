@@ -180,6 +180,69 @@ class ApiClient {
     const response = await this.request<EventLogResponse>('/events');
     return response.events;
   }
+
+  async getBalance(accountId: string): Promise<{ account_id: string; balance: string }> {
+    return this.request<{ account_id: string; balance: string }>(`/balance/${accountId}`);
+  }
+
+  async clearCache(): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>('/admin/clear', {
+      method: 'POST',
+    });
+  }
+
+  async stopProcessing(): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>('/admin/stop', {
+      method: 'POST',
+    });
+  }
+
+  async resumeProcessing(): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>('/admin/resume', {
+      method: 'POST',
+    });
+  }
+
+  async registerAccount(accountId: string): Promise<{ success: boolean; message: string; account_id: string }> {
+    return this.request<{ success: boolean; message: string; account_id: string }>('/admin/register', {
+      method: 'POST',
+      body: JSON.stringify({ account_id: accountId }),
+    });
+  }
+
+  async saveLoadTestResult(result: Record<string, unknown>): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>('/load-test/save', {
+      method: 'POST',
+      body: JSON.stringify(result),
+    });
+  }
+
+  async getLoadTestHistory(limit?: number): Promise<{ history: Record<string, unknown>[] }> {
+    const endpoint = limit ? `/load-test/history?limit=${limit}` : '/load-test/history';
+    return this.request<{ history: Record<string, unknown>[] }>(endpoint);
+  }
+
+  async startLoadTest(params: { targetTransfers: number; concurrency: number; batchSize: number }): Promise<{ success: boolean; testId: string; message: string }> {
+    return this.request<{ success: boolean; testId: string; message: string }>('/load-test/start', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  }
+
+  async endLoadTest(): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>('/load-test/end', {
+      method: 'POST',
+    });
+  }
+
+  async getTestRuns(limit?: number): Promise<{ runs: Record<string, unknown>[] }> {
+    const endpoint = limit ? `/load-test/runs?limit=${limit}` : '/load-test/runs';
+    return this.request<{ runs: Record<string, unknown>[] }>(endpoint);
+  }
+
+  async getTestRunDetails(testId: string): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(`/load-test/runs/${testId}`);
+  }
 }
 
 export const apiClient = new ApiClient();

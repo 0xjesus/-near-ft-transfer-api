@@ -217,10 +217,11 @@ export function useRecentTransfers() {
   return { transfers, addTransfer, updateTransfer, clearTransfers };
 }
 
-export function useEventStream(interval: number = 1000, maxEntries: number = 200) {
+export function useEventStream(interval: number = 1000, maxEntries: number = 1000) {
   const [events, setEvents] = useState<EventLogEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const seenIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     let isMounted = true;
@@ -230,17 +231,31 @@ export function useEventStream(interval: number = 1000, maxEntries: number = 200
       try {
         const data = await apiClient.getEvents();
         if (!isMounted) return;
+
         setEvents((prev) => {
-          const existingIds = new Set(prev.map((event) => event.id));
-          const merged = [...prev];
+          // Create a map of existing events for O(1) lookup
+          const newEvents: EventLogEntry[] = [];
 
-          data.forEach((event) => {
-            if (!existingIds.has(event.id)) {
-              merged.push(event);
+          // Add new events that we haven't seen yet
+          for (const event of data) {
+            if (!seenIdsRef.current.has(event.id)) {
+              seenIdsRef.current.add(event.id);
+              newEvents.push(event);
             }
-          });
+          }
 
-          return merged.slice(-maxEntries);
+          // Merge with previous events and sort by timestamp
+          const merged = [...prev, ...newEvents].sort((a, b) => a.timestamp - b.timestamp);
+
+          // Keep only the last maxEntries
+          const trimmed = merged.slice(-maxEntries);
+
+          // Update seenIds to only include IDs from trimmed events
+          if (trimmed.length < merged.length) {
+            seenIdsRef.current = new Set(trimmed.map(e => e.id));
+          }
+
+          return trimmed;
         });
         setError(null);
       } catch (err) {

@@ -1,11 +1,9 @@
-version: '3.8'
-
 services:
   api:
     build: .
     container_name: near-ft-api
     ports:
-      - "3000:3000"
+      - "3002:3000"
     environment:
       # NEAR Configuration (TESTNET)
       - NETWORK=testnet
@@ -18,19 +16,44 @@ services:
       - PORT=3000
       - API_HOST=0.0.0.0
 
-      # Performance Settings
+      # Performance Settings - ULTRA AGGRESSIVE for 200+ TPS
+      # 8 access keys + 16 concurrent batches = 2x throughput
       - MAX_BATCH_SIZE=${MAX_BATCH_SIZE:-100}
-      - MAX_CONCURRENT_BATCHES=${MAX_CONCURRENT_BATCHES:-10}
-      - ACCESS_KEY_COUNT=${ACCESS_KEY_COUNT:-10}
-      - BATCH_INTERVAL_MS=${BATCH_INTERVAL_MS:-100}
+      - MAX_CONCURRENT_BATCHES=${MAX_CONCURRENT_BATCHES:-16}
+      - ACCESS_KEY_COUNT=${ACCESS_KEY_COUNT:-8}
+      - BATCH_INTERVAL_MS=${BATCH_INTERVAL_MS:-20}
 
       # Redis
       - REDIS_URL=redis://redis:6379
+
+      # SQLite Database for load test history (file-based, no daemon)
+      - SQLITE_DB_PATH=/app/data/near_ft_transfer.db
+    volumes:
+      - sqlite-data:/app/data
     depends_on:
       - redis
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  dashboard:
+    build:
+      context: ./near-dashboard
+      dockerfile: Dockerfile
+    container_name: near-ft-dashboard
+    ports:
+      - "3001:3001"
+    environment:
+      - NEXT_PUBLIC_API_URL=https://near-api.codexaeternum.tech
+      - PORT=3001
+      - NODE_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3001"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -46,3 +69,4 @@ services:
 
 volumes:
   redis-data:
+  sqlite-data:

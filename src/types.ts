@@ -49,7 +49,7 @@ export interface Config {
   network: string;
   rpcUrl: string;
   senderAccountId: string;
-  senderPrivateKey: string;
+  senderPrivateKey: string | string[];
   ftContractId: string;
   port: number;
   apiHost: string;
@@ -58,4 +58,5 @@ export interface Config {
   accessKeyCount: number;
   batchIntervalMs: number;
   redisUrl?: string;
+  sqliteDbPath?: string;
 }

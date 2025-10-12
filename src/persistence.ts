@@ -10,6 +10,7 @@ export class PersistenceManager {
   private redis: Redis;
   private readonly QUEUE_KEY = 'ft_transfer:queue';
   private readonly TRANSFERS_KEY = 'ft_transfer:transfers';
+  private readonly LOAD_TEST_HISTORY_KEY = 'ft_transfer:load_test_history';
 
   constructor(redisUrl?: string) {
     this.redis = new Redis(redisUrl || 'redis://localhost:6379', {
@@ -158,5 +159,48 @@ export class PersistenceManager {
     } catch (err) {
       return false;
     }
+  }
+
+  /**
+   * Clear all cache data (queue and transfers)
+   */
+  async clearCache(): Promise<void> {
+    await this.redis.del(this.QUEUE_KEY);
+    await this.redis.del(this.TRANSFERS_KEY);
+    logComponent('PERSISTENCE', 'Cache cleared (queue and transfers)');
+  }
+
+  /**
+   * Save load test result to history
+   */
+  async saveLoadTestResult(result: any): Promise<void> {
+    const id = `loadtest_${Date.now()}`;
+    const data = {
+      id,
+      ...result,
+      savedAt: new Date().toISOString(),
+    };
+    await this.redis.rpush(this.LOAD_TEST_HISTORY_KEY, JSON.stringify(data));
+    logComponent('PERSISTENCE', `Saved load test result ${id} to history`, { id });
+  }
+
+  /**
+   * Get load test history (most recent first)
+   */
+  async getLoadTestHistory(limit: number = 50): Promise<any[]> {
+    const items = await this.redis.lrange(this.LOAD_TEST_HISTORY_KEY, -limit, -1);
+    const results = items.map(item => JSON.parse(item)).reverse();
+    logComponent('PERSISTENCE', `Retrieved ${results.length} load test results from history`, {
+      count: results.length,
+    });
+    return results;
+  }
+
+  /**
+   * Clear load test history
+   */
+  async clearLoadTestHistory(): Promise<void> {
+    await this.redis.del(this.LOAD_TEST_HISTORY_KEY);
+    logComponent('PERSISTENCE', 'Load test history cleared');
   }
 }

@@ -21,15 +21,30 @@ interface TransferFormProps {
   onTransferCreated?: (transfer: TransferResponse) => void;
 }
 
+const MAX_NEAR_BALANCE = 72.95;
+
+function nearToYocto(near: string): string {
+  const nearFloat = parseFloat(near);
+  if (isNaN(nearFloat) || nearFloat <= 0) {
+    throw new Error('Invalid NEAR amount');
+  }
+  if (nearFloat > MAX_NEAR_BALANCE) {
+    throw new Error(`Amount exceeds maximum balance of ${MAX_NEAR_BALANCE} NEAR`);
+  }
+  // Convert NEAR to yoctoNEAR
+  const yocto = BigInt(Math.floor(nearFloat * 1e24));
+  return yocto.toString();
+}
+
 export function TransferForm({ onTransferCreated }: TransferFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [singleTransfer, setSingleTransfer] = useState<Transfer>({
-    receiverId: 'nearquantum.near',
-    amount: '1000000000000000000',
+    receiverId: 'nearquantum.testnet',
+    amount: '0.00001',
     memo: 'Test transfer from dashboard',
   });
   const [batchTransfers, setBatchTransfers] = useState<Transfer[]>([
-    { receiverId: 'nearquantum.near', amount: '1000000000000000000', memo: 'Test batch transfer 1' },
+    { receiverId: 'nearquantum.testnet', amount: '0.00001', memo: 'Test batch transfer 1' },
   ]);
 
   const handleSingleSubmit = async (e: React.FormEvent) => {
@@ -42,9 +57,12 @@ export function TransferForm({ onTransferCreated }: TransferFormProps) {
 
     setIsSubmitting(true);
     try {
+      // Convert NEAR to yoctoNEAR
+      const amountInYocto = nearToYocto(singleTransfer.amount);
+
       const response = await apiClient.createTransfer({
         receiverId: singleTransfer.receiverId,
-        amount: singleTransfer.amount,
+        amount: amountInYocto,
         memo: singleTransfer.memo || undefined,
       });
 
@@ -54,8 +72,8 @@ export function TransferForm({ onTransferCreated }: TransferFormProps) {
 
       onTransferCreated?.(response);
       setSingleTransfer({
-        receiverId: 'nearquantum.near',
-        amount: '1000000000000000000',
+        receiverId: 'nearquantum.testnet',
+        amount: '0.00001',
         memo: 'Test transfer from dashboard'
       });
     } catch (error) {
@@ -81,12 +99,15 @@ export function TransferForm({ onTransferCreated }: TransferFormProps) {
 
     setIsSubmitting(true);
     try {
+      // Convert all NEAR amounts to yoctoNEAR
+      const transfersWithYocto = validTransfers.map((t) => ({
+        receiverId: t.receiverId,
+        amount: nearToYocto(t.amount),
+        memo: t.memo || undefined,
+      }));
+
       const response = await apiClient.createBatchTransfer({
-        transfers: validTransfers.map((t) => ({
-          receiverId: t.receiverId,
-          amount: t.amount,
-          memo: t.memo || undefined,
-        })),
+        transfers: transfersWithYocto,
       });
 
       toast.success(`Batch transfer created successfully!`, {
@@ -98,8 +119,8 @@ export function TransferForm({ onTransferCreated }: TransferFormProps) {
       });
 
       setBatchTransfers([{
-        receiverId: 'nearquantum.near',
-        amount: '1000000000000000000',
+        receiverId: 'nearquantum.testnet',
+        amount: '0.00001',
         memo: 'Test batch transfer 1'
       }]);
     } catch (error) {
@@ -116,8 +137,8 @@ export function TransferForm({ onTransferCreated }: TransferFormProps) {
     setBatchTransfers([
       ...batchTransfers,
       {
-        receiverId: 'nearquantum.near',
-        amount: '1000000000000000000',
+        receiverId: 'nearquantum.testnet',
+        amount: '0.00001',
         memo: `Test batch transfer ${nextIndex}`
       },
     ]);
@@ -173,10 +194,15 @@ export function TransferForm({ onTransferCreated }: TransferFormProps) {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Amount *</label>
+                  <label className="text-sm font-medium">
+                    Amount (NEAR) * <span className="text-xs text-muted-foreground">(max {MAX_NEAR_BALANCE})</span>
+                  </label>
                   <Input
-                    placeholder="1.5"
-                    type="text"
+                    placeholder="0.00001"
+                    type="number"
+                    step="0.00001"
+                    min="0.00001"
+                    max={MAX_NEAR_BALANCE}
                     value={singleTransfer.amount}
                     onChange={(e) =>
                       setSingleTransfer({
@@ -264,7 +290,11 @@ export function TransferForm({ onTransferCreated }: TransferFormProps) {
                       />
 
                       <Input
-                        placeholder="Amount"
+                        placeholder="Amount (NEAR)"
+                        type="number"
+                        step="0.00001"
+                        min="0.00001"
+                        max={MAX_NEAR_BALANCE}
                         value={transfer.amount}
                         onChange={(e) =>
                           updateBatchTransfer(index, 'amount', e.target.value)

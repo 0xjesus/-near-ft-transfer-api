@@ -6,9 +6,12 @@ import { PerformanceCharts } from '@/components/performance-charts';
 import { TransferForm } from '@/components/transfer-form';
 import { TransfersTable } from '@/components/transfers-table';
 import { HealthStatus } from '@/components/health-status';
+import { AccountBalances } from '@/components/account-balances';
 import { LoadTestRunner } from '@/components/load-test-runner';
+import { TestRunHistory } from '@/components/test-run-history';
 import { EndpointConsole } from '@/components/endpoint-console';
 import { ApiDocumentation } from '@/components/api-documentation';
+import { AdminControls } from '@/components/admin-controls';
 import { useStats, usePerformanceMetrics, useRecentTransfers } from '@/lib/hooks';
 import type { TransferResponse } from '@/lib/types';
 import {
@@ -54,8 +57,17 @@ export default function Dashboard() {
         {/* Health Status */}
         <HealthStatus />
 
+        {/* Account Balances */}
+        <AccountBalances />
+
+        {/* Admin Controls */}
+        <AdminControls />
+
         {/* Load Test Runner */}
         <LoadTestRunner />
+
+        {/* Load Test History */}
+        <TestRunHistory />
 
         {/* Endpoint Console */}
         <EndpointConsole />
